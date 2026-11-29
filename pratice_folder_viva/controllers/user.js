@@ -1,17 +1,39 @@
-import fs from 'fs'
+import User from '../model/userModel.js'
 
-function getData() {
-    let data = fs.readFileSync('./database/data.json', 'utf-8')
-    data = JSON.parse(data)
-    return data
-}
-
-const getUser = (req, res) => {
+const getUser = async (req, res) => {
     try {
-        let user = getData()
+        // Optional filter example from Day 9: User.find({ age: { $gt: 20 } })
+        const users = await User.find()
 
         res.status(200).json({
             message: 'data fetched successfully...',
+            success: true,
+            users
+        })
+    } catch (error) {
+        res.status(500).json({
+            message: 'something went wrong internal server error....',
+            error: error.message,
+            success: false
+        })
+    }
+}
+
+const createUser = async (req, res) => {
+    try {
+        const { name, age, gender } = req.body
+
+        if (!name || !age || !gender) {
+            return res.status(400).json({
+                message: 'data not provided',
+                success: false
+            })
+        }
+
+        const user = await User.create({ name, age, gender })
+
+        res.status(201).json({
+            message: 'data created successfully...',
             success: true,
             user
         })
@@ -24,49 +46,28 @@ const getUser = (req, res) => {
     }
 }
 
-const createUser = (req, res) => {
+const updateUser = async (req, res) => {
     try {
-        let { name, age, id } = req.body
+        const { name, age, gender } = req.body
+        const { id } = req.params
 
-        if (!name || !age || !id) {
+        if (!name && !age && !gender) {
             return res.status(400).json({
                 message: 'data not provided',
                 success: false
             })
         }
 
-        let data = getData()
-        data.push({ name, age, id })
-        fs.writeFileSync('./database/data.json', JSON.stringify(data, null, 3))
+        const updateFields = {}
+        if (name) updateFields.name = name
+        if (age) updateFields.age = age
+        if (gender) updateFields.gender = gender
 
-        res.status(200).json({
-            message: 'data created successfully...',
-            data,
-            success: true
-        })
-    } catch (error) {
-        res.status(500).json({
-            message: 'something went wrong internal server error....',
-            error: error.message,
-            success: false
-        })
-    }
-}
-
-const updateUser = (req, res) => {
-    try {
-        let { name, age } = req.body
-        let id = req.params.id
-
-        if (!name && !age) {
-            return res.status(400).json({
-                message: 'data not provided',
-                success: false
-            })
-        }
-
-        let data = getData()
-        let user = data.find(e => e.id === Number(id))
+        const user = await User.findByIdAndUpdate(
+            id,
+            { $set: updateFields },
+            { new: true }
+        )
 
         if (!user) {
             return res.status(404).json({
@@ -74,22 +75,11 @@ const updateUser = (req, res) => {
                 success: false
             })
         }
-
-        if (name) {
-            user.name = name
-        }
-
-        if (age) {
-            user.age = age
-        }
-
-        fs.writeFileSync('./database/data.json', JSON.stringify(data, null, 3))
 
         res.status(200).json({
             message: 'data updated successfully...',
             success: true,
-            user,
-            data
+            user
         })
     } catch (error) {
         res.status(500).json({
@@ -100,26 +90,23 @@ const updateUser = (req, res) => {
     }
 }
 
-const deleteUser = (req, res) => {
+const deleteUser = async (req, res) => {
     try {
-        let id = req.params.id
-        let data = getData()
-        let index = data.findIndex(e => e.id === Number(id))
+        const { id } = req.params
 
-        if (index === -1) {
+        const user = await User.findByIdAndDelete(id)
+
+        if (!user) {
             return res.status(404).json({
                 message: 'user not found',
                 success: false
             })
         }
 
-        data.splice(index, 1)
-        fs.writeFileSync('./database/data.json', JSON.stringify(data, null, 3))
-
         res.status(200).json({
             message: 'user deleted successfully....',
             success: true,
-            data
+            user
         })
     } catch (error) {
         res.status(500).json({
@@ -130,15 +117,15 @@ const deleteUser = (req, res) => {
     }
 }
 
-const getUserById = (req, res) => {
+const getUserById = async (req, res) => {
     try {
         const { id } = req.params
-        let data = getData()
-        let user = data.find(e => e.id === Number(id))
+
+        const user = await User.findById(id)
 
         if (!user) {
             return res.status(404).json({
-                message: "data did not found...",
+                message: 'data did not found...',
                 success: false
             })
         }
