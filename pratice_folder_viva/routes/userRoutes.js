@@ -1,5 +1,5 @@
 import express from 'express'
-import { createUser,  deleteUser,  getUser, getUserById, updateUser } from './controllers/user.js'
+import { createUser,  deleteUser,  getUser, getUserById, updateUser,inspectRequest } from './controllers/user.js'
 
  const router = express.Router()
 
@@ -14,7 +14,7 @@ import { createUser,  deleteUser,  getUser, getUserById, updateUser } from './co
 
 
  router.get('/userbyid/:id' , getUserById)
-
+ router.get('/inspect/:id' , inspectRequest)
 
  export default router
 
