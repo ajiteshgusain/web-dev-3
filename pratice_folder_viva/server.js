@@ -1,21 +1,21 @@
-import express  from 'express'
- 
-const app = express()
-
-app.use(express.json())
-
-
-const port = 3000 
-
- 
+import express from 'express'
 import router from './routes/userRoute.js'
 
+const app = express()
+const port = 3000
+
+app.use(express.json())
 app.use(router)
 
- 
+function invalidRoute(req, res, next) {
+    res.status(404).json({
+        message: 'route not found',
+        success: false
+    })
+}
 
-app.listen(port, ()=>{
-    console.log('server has stared at port', port)
+app.use(invalidRoute)
+
+app.listen(port, () => {
+    console.log('server has started at port', port)
 })
-
- 
