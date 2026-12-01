@@ -9,6 +9,9 @@ import {
 } from '../controllers/projectController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { requireWorkspaceRole } from '../middleware/roleMiddleware.js';
+import { generateSprintSummary } from '../controllers/aiController.js';
+
+
 
 const router = express.Router();
 
@@ -49,5 +52,12 @@ router.post(
   requireWorkspaceRole(['owner', 'manager'], 'project'),
   addProjectMember
 );
+
+router.post(
+  '/:projectId/ai-summary',
+  requireWorkspaceRole(['owner', 'manager', 'member'], 'project'),
+  generateSprintSummary
+);
+
 
 export default router;
