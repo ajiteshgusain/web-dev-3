@@ -23,7 +23,7 @@ A full-stack MERN (MongoDB, Express.js, React + Vite, Node.js) e-commerce platfo
 
 ---
 
-## Folder Structure
+### Folder Structure
 
 ```text
 campus-book-stationery-store/
