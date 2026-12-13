@@ -19,4 +19,4 @@ A backend security and real-time communication application built strictly with *
    ```bash
    npm start
    ```
-4. Open `http://localhost:5000` in your browser or test endpoints via Postman.
+
