@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Connect & Communication Platform (Lab 4)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+    input, textarea, button { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; }
+    button { background: #1e293b; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #334155; }
+    #chatBox { height: 220px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; background: #f1f5f9; font-family: monospace; font-size: 0.85rem; margin-top: 8px; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>Secure Connect & Communication Platform</h1>
+  <p>Lab 4 Interactive Test Client &mdash; JWT Auth, Protected Notes API &amp; Socket.IO Real-Time Chat</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>1. Authentication (Signup / Login)</h3>
+      <input id="username" placeholder="Username (e.g., victor)" />
+      <input id="email" placeholder="Email (e.g., victor@example.com)" />
+      <input id="password" type="password" placeholder="Password (e.g., 123456)" />
+      <button onclick="signup()">Sign Up</button>
+      <button onclick="login()">Log In</button>
+      <pre id="authOutput">Not logged in</pre>
+    </div>
+
+    <div class="card">
+      <h3>2. Protected Notes API</h3>
+      <input id="noteTitle" placeholder="Note Title" />
+      <textarea id="noteContent" rows="2" placeholder="Note Content"></textarea>
+      <button onclick="createNote()">Create Note (POST /api/notes)</button>
+      <button onclick="getNotes()">Fetch My Notes (GET /api/notes)</button>
+      <pre id="notesOutput">[]</pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 16px;">
+    <h3>3. Real-Time Chat (Socket.IO)</h3>
+    <div style="display: flex; gap: 8px;">
+      <input id="chatUser" placeholder="Display Name (e.g., Aditi)" />
+      <input id="chatRoom" value="general" placeholder="Room (default: general)" />
+      <button style="max-width: 140px;" onclick="joinRoom()">Join Room</button>
+    </div>
+    <div id="chatBox"></div>
+    <div style="display: flex; gap: 8px;">
+      <input id="chatMsg" placeholder="Type a real-time message..." onkeydown="if(event.key==='Enter') sendMsg()" />
+      <button style="max-width: 140px;" onclick="sendMsg()">Send</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let jwtToken = '';
+    const socket = io();
+
+    socket.on('connect', () => {
+      appendChat(`[system] Connected to Socket.IO (${socket.id})`);
+    });
+
+    socket.on('systemMessage', (data) => {
+      appendChat(`[${data.room}] * ${data.text}`);
+    });
+
+    socket.on('chatMessage', (data) => {
+      appendChat(`[${data.room}] ${data.sender}: ${data.message}`);
+    });
+
+    function appendChat(line) {
+      const box = document.getElementById('chatBox');
+      box.innerHTML += `<div>${line}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function joinRoom() {
+      const username = document.getElementById('chatUser').value || 'Guest';
+      const room = document.getElementById('chatRoom').value || 'general';
+      socket.emit('joinRoom', { room, username });
+      appendChat(`[system] Joined room: ${room}`);
+    }
+
+    function sendMsg() {
+      const sender = document.getElementById('chatUser').value || 'Guest';
+      const room = document.getElementById('chatRoom').value || 'general';
+      const message = document.getElementById('chatMsg').value;
+      if (!message) return;
+      socket.emit('chatMessage', { room, sender, message });
+      document.getElementById('chatMsg').value = '';
+    }
+
+    async function signup() {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('username').value,
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+        }),
+      });
+      document.getElementById('authOutput').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function login() {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+        }),
+      });
+      const data = await res.json();
+      if (data.token) jwtToken = data.token;
+      document.getElementById('authOutput').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function createNote() {
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
+        },
+        body: JSON.stringify({
+          title: document.getElementById('noteTitle').value,
+          content: document.getElementById('noteContent').value,
+        }),
+      });
+      document.getElementById('notesOutput').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function getNotes() {
+      const res = await fetch('/api/notes', {
+        headers: jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {},
+      });
+      document.getElementById('notesOutput').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+  </script>
+</body>
+</html>
